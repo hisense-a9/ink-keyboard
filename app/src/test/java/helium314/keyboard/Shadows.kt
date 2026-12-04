@@ -37,7 +37,7 @@ object ShadowLocaleManagerCompat {
 
 // why doesn't the original ShadowInputMethodManager simply work?
 @Implements(InputMethodManager::class)
-class ShadowInputMethodManager2 : ShadowInputMethodManager() {
+open class ShadowInputMethodManager2 : ShadowInputMethodManager() {
     @Implementation
     override fun getInputMethodList() = listOf(
         InputMethodInfo(BuildConfig.APPLICATION_ID, "LatinIME", "Ink Keyboard", null),
@@ -48,6 +48,21 @@ class ShadowInputMethodManager2 : ShadowInputMethodManager() {
     override fun getCurrentInputMethodSubtype() = InputMethodSubtype.InputMethodSubtypeBuilder()
         .setSubtypeLocale("en")
         .build()
+    @Implementation
+    fun setAdditionalInputMethodSubtypes(imiId: String, subtypes: Array<InputMethodSubtype>) {
+        additionalSubtypes = subtypes.toList()
+    }
+    @Implementation
+    fun setExplicitlyEnabledInputMethodSubtypes(imiId: String, subtypeHashCodes: IntArray) {
+        explicitlyEnabledSubtypes = subtypeHashCodes.toList()
+        explicitlyEnabledCalls++
+    }
+
+    companion object {
+        var additionalSubtypes = listOf<InputMethodSubtype>()
+        var explicitlyEnabledSubtypes = listOf<Int>()
+        var explicitlyEnabledCalls = 0
+    }
 }
 
 @Implements(BinaryDictionaryUtils::class)
@@ -167,7 +182,7 @@ class ShadowInputMethodService {
     private val ic = object : InputConnection {
         // pretty clear (though this may be slow depending on the editor)
         // bad return value here is likely the cause for that weird bug improved/fixed by fixIncorrectLength
-        override fun getTextBeforeCursor(p0: Int, p1: Int): CharSequence = textBeforeCursor.take(p0)
+        override fun getTextBeforeCursor(p0: Int, p1: Int): CharSequence = textBeforeCursor.takeLast(p0)
         // pretty clear (though this may be slow depending on the editor)
         override fun getTextAfterCursor(p0: Int, p1: Int): CharSequence = textAfterCursor.take(p0)
         // pretty clear
